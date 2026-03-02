@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>E-Wallet Preview</title>
+    <style>
+        body { font-family: sans-serif; margin: 0; background-color: #f0f2f5; -webkit-tap-highlight-color: transparent; }
+        .blue-top { background: #003a8c; color: white; padding: 40px 20px; text-align: center; border-radius: 0 0 20px 20px; }
+        .balance { font-size: 32px; font-weight: bold; margin: 10px 0; }
+        .card { background: white; margin: -20px 15px 15px; border-radius: 15px; padding: 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); display: grid; grid-template-columns: repeat(4, 1fr); text-align: center; }
+        .icon-box { cursor: pointer; }
+        .icon-box div { font-size: 24px; margin-bottom: 5px; }
+        .icon-box span { font-size: 11px; color: #333; }
+
+        .form-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 999; }
+        .form-content { background: white; width: 85%; max-width: 380px; margin: 10% auto; padding: 25px; border-radius: 20px; text-align: center; box-sizing: border-box; }
+        .input-box { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; font-size: 14px; outline: none; }
+        label { font-size: 12px; color: #666; font-weight: bold; display: block; text-align: left; margin-top: 5px; }
+        .btn-blue { background:#1a73e8; color:white; width:100%; padding:14px; border:none; border-radius:10px; margin-top:10px; font-weight:bold; cursor:pointer; font-size:16px; }
+
+        .pay-tabs { display: flex; gap: 10px; margin-bottom: 15px; }
+        .tab { flex: 1; padding: 10px; border-radius: 8px; border: 1px solid #ddd; cursor: pointer; font-weight: bold; font-size: 14px; }
+        .tab.active { background: #1a73e8; color: white; border-color: #1a73e8; }
+        
+        .pack-item { background: #f0f7ff; border: 1px solid #1a73e8; padding: 15px; border-radius: 12px; margin-bottom: 10px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+    </style>
+</head>
+<body>
+
+<div class="blue-top">
+    <div style="font-size:13px; opacity:0.8;">e-Wallet လက်ကျန်ငွေ (Ks)</div>
+    <div class="balance" id="mainBal">0.00</div>
+</div>
+
+<div class="card">
+    <div class="icon-box" onclick="document.getElementById('buyPackModal').style.display='block'"><div>💰</div><span>ငွေဝယ်ရန်</span></div>
+    <div class="icon-box" onclick="document.getElementById('transferForm').style.display='block'"><div>💸</div><span>ငွေလွှဲ</span></div>
+    <div class="icon-box" onclick="document.getElementById('depModal').style.display='block'"><div>📥</div><span>ငွေသွင်း</span></div>
+    <div class="icon-box" onclick="location.reload()"><div>🔄</div><span>Refresh</span></div>
+</div>
+
+<div id="depModal" class="form-modal">
+    <div class="form-content">
+        <h3 style="margin:0 0 15px;">ငွေသွင်းရန်</h3>
+        <div class="pay-tabs">
+            <div class="tab active" id="kpTab" onclick="switchPay('kp')">KPay</div>
+            <div class="tab" id="wvTab" onclick="switchPay('wv')">Wave</div>
+        </div>
+        
+        <div id="payNum" style="background:#f0f7ff; padding:10px; border-radius:10px; margin:10px 0; border:1px dashed #1a73e8; color:#1a73e8; font-weight:bold; font-size:18px;">09794041865</div>
+        
+        <label>သွင်းမည့်ပမာဏ (အနည်းဆုံး ၁၅,၀၀၀)</label>
+        <input type="number" id="dAm" class="input-box" placeholder="15000">
+        <label>ငွေလွှဲသူအမည်</label>
+        <input type="text" id="dName" class="input-box" placeholder="အမည်ရိုက်ထည့်ပါ">
+        <label>ပြေစာနံပါတ် (နောက်ဆုံး ၅ လုံး)</label>
+        <input type="number" id="dCode" class="input-box" placeholder="၅ လုံးရိုက်ထည့်ပါ">
+        
+        <button class="btn-blue" onclick="doDeposit()">အတည်ပြုမည်</button>
+        <p onclick="document.getElementById('depModal').style.display='none'" style="font-size:12px; color:#999; cursor:pointer; margin-top:15px;">ပိတ်မည်</p>
+    </div>
+</div>
+
+<div id="transferForm" class="form-modal">
+    <div class="form-content">
+        <h3 style="margin:0 0 15px;">ငွေလွှဲရန်</h3>
+        <div class="pay-tabs">
+            <div class="tab active" id="tkpTab" onclick="switchTrans('kp')">KBZPay</div>
+            <div class="tab" id="twvTab" onclick="switchTrans('wv')">Wave</div>
+        </div>
+        <label id="transLabel">KBZPay ဖုန်းနံပါတ်</label>
+        <input type="number" id="tPhone" class="input-box" placeholder="09xxxxxxxxx">
+        <label>လွှဲမည့်ပမာဏ</label>
+        <input type="number" id="tAmt" class="input-box" placeholder="ပမာဏရိုက်ထည့်ပါ">
+        <button class="btn-blue" onclick="doTransfer()">လွှဲမည်</button>
+        <p onclick="document.getElementById('transferForm').style.display='none'" style="font-size:12px; color:#999; cursor:pointer; margin-top:15px;">ပိတ်မည်</p>
+    </div>
+</div>
+
+<div id="buyPackModal" class="form-modal">
+    <div class="form-content">
+        <h3 style="margin-top:0;">ငွေပက်ကေ့ချ်ဝယ်ယူရန်</h3>
+        <div class="pack-item" onclick="executeBuy(15000, 150000)">
+            <b style="color:#003a8c;">၁၅,၀၀၀ ကျပ် ဝယ်မည်</b>
+            <b style="color:#d93025;">+ ၁၅၀,၀၀၀ ရ</b>
+        </div>
+        <div class="pack-item" onclick="executeBuy(20000, 200000)">
+            <b style="color:#003a8c;">၂၀,၀၀၀ ကျပ် ဝယ်မည်</b>
+            <b style="color:#d93025;">+ ၂၀၀,၀၀၀ ရ</b>
+        </div>
+        <p onclick="document.getElementById('buyPackModal').style.display='none'" style="font-size:12px; color:#999; cursor:pointer; margin-top:15px;">ပိတ်မည်</p>
+    </div>
+</div>
+
+<script>
+    let bal = 0;
+    let selectedTrans = 'kp';
+
+    function updateUI() {
+        document.getElementById('mainBal').innerText = bal.toLocaleString() + ".00";
+    }
+
+    function switchPay(type) {
+        document.getElementById('kpTab').className = 'tab' + (type==='kp'?' active':'');
+        document.getElementById('wvTab').className = 'tab' + (type==='wv'?' active':'');
+        // ဖုန်းနံပါတ်အသစ်များ- KPay: 09794041865 | Wave: 09697036960
+        document.getElementById('payNum').innerText = (type==='kp'?'09794041865':'09697036960');
+    }
+
+    function switchTrans(type) {
+        selectedTrans = type;
+        document.getElementById('tkpTab').className = 'tab' + (type==='kp'?' active':'');
+        document.getElementById('twvTab').className = 'tab' + (type==='wv'?' active':'');
+        document.getElementById('transLabel').innerText = (type==='kp'?'KBZPay ဖုန်းနံပါတ်':'WavePay ဖုန်းနံပါတ်');
+    }
+
+    function doDeposit() {
+        let amtVal = document.getElementById('dAm').value;
+        let name = document.getElementById('dName').value;
+        let code = document.getElementById('dCode').value;
+
+        if (!amtVal || !name || !code) {
+            alert("အချက်အလက်များ ပြည့်စုံအောင်ဖြည့်ပါ");
+            return;
+        }
+
+        alert("ငွေလွှဲပြေစာနံပါတ် မှားယွင်းနေပါသည်။ နောက်တစ်ကြိမ် ပြန်လည်စစ်ဆေးပါ။");
+        document.getElementById('dCode').value = '';
+    }
+
+    function doTransfer() {
+        let phone = document.getElementById('tPhone').value;
+        let amt = parseFloat(document.getElementById('tAmt').value);
+
+        if (!phone || !amt) {
+            alert("အချက်အလက်များ ပြည့်စုံအောင်ဖြည့်ပါ");
+            return;
+        }
+        if (bal < amt) {
+            alert("လက်ကျန်ငွေ မလုံလောက်ပါ");
+            return;
+        }
+        bal -= amt;
+        updateUI();
+        document.getElementById('transferForm').style.display = 'none';
+        alert((selectedTrans === 'kp' ? 'KBZPay' : 'WavePay') + " သို့ ငွေလွှဲခြင်း အောင်မြင်ပါသည်");
+    }
+
+    function executeBuy(cost, bonus) {
+        if (bal < cost) {
+            alert("လက်ကျန်ငွေ မလုံလောက်ပါ");
+            return;
+        }
+        bal = (bal - cost) + bonus;
+        updateUI();
+        document.getElementById('buyPackModal').style.display = 'none';
+        alert("ဝယ်ယူမှု အောင်မြင်ပါသည်");
+    }
+</script>
+
+</body>
+</html>
